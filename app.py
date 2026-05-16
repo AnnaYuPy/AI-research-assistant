@@ -7,37 +7,36 @@ from dotenv import load_dotenv
 from pypdf import PdfReader
 from docx import Document
 
-# =========================
+# =====================================
 # Загрузка .env
-# =========================
+# =====================================
 
 load_dotenv()
 
 api_key = os.getenv("GEMINI_API_KEY")
 
-# =========================
-# Gemini
-# =========================
+# =====================================
+# Gemini AI
+# =====================================
 
 genai.configure(api_key=api_key)
 
-# Более лёгкая модель
 model = genai.GenerativeModel(
     "models/gemini-2.0-flash-lite"
 )
 
-# =========================
+# =====================================
 # Настройки страницы
-# =========================
+# =====================================
 
 st.set_page_config(
     page_title="AI-помощник исследователя",
     layout="wide"
 )
 
-# =========================
+# =====================================
 # Session State
-# =========================
+# =====================================
 
 if "analysis_done" not in st.session_state:
     st.session_state.analysis_done = False
@@ -63,9 +62,9 @@ if "future_work" not in st.session_state:
 if "literature_review" not in st.session_state:
     st.session_state.literature_review = ""
 
-# =========================
+# =====================================
 # Заголовок
-# =========================
+# =====================================
 
 st.title("AI-помощник исследователя")
 
@@ -73,27 +72,27 @@ st.markdown("""
 Платформа для AI-анализа научных статей
 """)
 
-# =========================
+# =====================================
 # Upload PDF
-# =========================
+# =====================================
 
 uploaded_file = st.file_uploader(
     "Загрузите PDF статьи",
     type="pdf"
 )
 
-# =========================
+# =====================================
 # Ввод текста
-# =========================
+# =====================================
 
 article_text = st.text_area(
     "Или вставьте текст статьи вручную",
     height=250
 )
 
-# =========================
-# PDF extraction
-# =========================
+# =====================================
+# Извлечение текста PDF
+# =====================================
 
 pdf_text = ""
 
@@ -110,15 +109,15 @@ if uploaded_file is not None:
 
     st.success("PDF успешно загружен")
 
-# =========================
+# =====================================
 # Финальный текст
-# =========================
+# =====================================
 
 final_text = pdf_text if pdf_text else article_text
 
-# =========================
+# =====================================
 # Анализ статьи
-# =========================
+# =====================================
 
 if st.button("Анализировать статью"):
 
@@ -166,13 +165,25 @@ if st.button("Анализировать статью"):
             "ИИ анализирует статью..."
         ):
 
-            response = model.generate_content(prompt)
+            try:
 
-            result = response.text
+                response = model.generate_content(
+                    prompt
+                )
 
-        # =========================
-        # Парсинг
-        # =========================
+                result = response.text
+
+            except Exception as e:
+
+                st.error(
+                    "Превышен лимит Gemini API. Подождите 1–2 минуты и попробуйте снова."
+                )
+
+                st.stop()
+
+        # =====================================
+        # Парсинг секций
+        # =====================================
 
         def extract_section(title):
 
@@ -189,9 +200,9 @@ if st.button("Анализировать статью"):
 
             return "Не найдено"
 
-        # =========================
+        # =====================================
         # Сохраняем результаты
-        # =========================
+        # =====================================
 
         st.session_state.summary = extract_section(
             "КРАТКОЕ СОДЕРЖАНИЕ"
@@ -219,9 +230,9 @@ if st.button("Анализировать статью"):
 
         st.session_state.analysis_done = True
 
-# =========================
+# =====================================
 # Вывод анализа
-# =========================
+# =====================================
 
 if st.session_state.analysis_done:
 
@@ -251,9 +262,9 @@ if st.session_state.analysis_done:
         st.subheader("Перспективы исследований")
         st.success(st.session_state.future_work)
 
-    # =========================
+    # =====================================
     # DOCX отчёт
-    # =========================
+    # =====================================
 
     doc = Document()
 
@@ -311,9 +322,9 @@ if st.session_state.analysis_done:
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         )
 
-    # =========================
+    # =====================================
     # Literature Review
-    # =========================
+    # =====================================
 
     st.divider()
 
@@ -354,13 +365,21 @@ if st.session_state.analysis_done:
             "ИИ формирует literature review..."
         ):
 
-            review_response = model.generate_content(
-                review_prompt
-            )
+            try:
 
-            st.session_state.literature_review = (
-                review_response.text
-            )
+                review_response = model.generate_content(
+                    review_prompt
+                )
+
+                st.session_state.literature_review = (
+                    review_response.text
+                )
+
+            except Exception as e:
+
+                st.error(
+                    "Лимит Gemini API временно превышен."
+                )
 
     if st.session_state.literature_review:
 
@@ -368,9 +387,9 @@ if st.session_state.analysis_done:
             st.session_state.literature_review
         )
 
-    # =========================
+    # =====================================
     # Чат
-    # =========================
+    # =====================================
 
     st.divider()
 
@@ -414,8 +433,16 @@ if st.session_state.analysis_done:
                 "ИИ формирует ответ..."
             ):
 
-                chat_response = model.generate_content(
-                    chat_prompt
-                )
+                try:
 
-                st.info(chat_response.text)
+                    chat_response = model.generate_content(
+                        chat_prompt
+                    )
+
+                    st.info(chat_response.text)
+
+                except Exception as e:
+
+                    st.error(
+                        "Лимит Gemini API временно превышен."
+                    )
